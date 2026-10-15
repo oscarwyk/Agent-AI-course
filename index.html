@@ -195,13 +195,6 @@
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 
   /* ---------- 瀏覽次數 ---------- */
-  .views {
-    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
-    background: var(--surface); border: 1px solid var(--line);
-  }
-  .views[hidden] { display: none; }
-  .views svg { width: 16px; height: 16px; color: var(--accent); }
-  .views b { color: var(--text); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -458,8 +451,7 @@
   <div class="wrap">
     <div>© 國立成功大學 電機工程學系 · Agentic AI 課程</div>
     <div class="views" id="views" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-      累計瀏覽 <b class="mono" id="viewCount">—</b> 人次
+      累計瀏覽 <b class="mono" id="viewCount">—</span> 人次
     </div>
     <div>網頁維護：課程助教群</div>
   </div>
@@ -467,7 +459,7 @@
 
 <script>
 /* =========================================================
-   影片設定：只要改這裡！
+   影片設定：
    youtubeId = YouTube 網址中 v= 後面那串，例如
    https://www.youtube.com/watch?v=dQw4w9WgXcQ  →  "dQw4w9WgXcQ"
    https://youtu.be/dQw4w9WgXcQ                 →  "dQw4w9WgXcQ"
@@ -522,14 +514,11 @@ const VIDEOS = [
   }
 ];
 
-/* =========================================================
-   瀏覽次數（GoatCounter）：
-   1. 到 https://www.goatcounter.com 免費註冊，網站代碼自己取，例如 agenticai-ncku
-      （後台網址會是 https://agenticai-ncku.goatcounter.com）
-   2. 登入後到 Settings，勾選「Allow adding visitor counts on your website」並儲存
-   3. 把代碼填在下面引號裡；留空的話頁尾就不會顯示瀏覽次數
-   ========================================================= */
+/* 瀏覽次數（GoatCounter）：把代碼填在下面引號裡；留空的話頁尾就不會顯示瀏覽次數 */
 const GOATCOUNTER_CODE = "oscarwyk";
+
+/* 測試用,先在頁尾顯示這個假數字，確認位置和樣式。 */
+const VIEWS_TEST_NUMBER = "1,234";
 
 /* ---------- 以下不用改 ---------- */
 const $ = (id) => document.getElementById(id);
@@ -629,6 +618,9 @@ if (GOATCOUNTER_CODE) {
       $("views").hidden = false;
     })
     .catch(() => {}); // 讀不到就維持隱藏，不影響頁面其他功能
+} else if (VIEWS_TEST_NUMBER) {
+  $("viewCount").textContent = VIEWS_TEST_NUMBER;
+  $("views").hidden = false;
 }
 
 $("themeBtn").onclick = () => {
