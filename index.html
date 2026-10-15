@@ -192,7 +192,16 @@
   .res-meta { font-size: 13px; color: var(--muted); margin-top: 12px; }
   .res-arrow { float: right; color: var(--accent); font-weight: 700; }
   footer { padding: 36px 0 48px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+
+  /* ---------- 瀏覽次數 ---------- */
+  .views {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .views[hidden] { display: none; }
+  .views svg { width: 16px; height: 16px; color: var(--accent); }
+  .views b { color: var(--text); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -448,6 +457,10 @@
 <footer>
   <div class="wrap">
     <div>© 國立成功大學 電機工程學系 · Agentic AI 課程</div>
+    <div class="views" id="views" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      累計瀏覽 <b class="mono" id="viewCount">—</b> 人次
+    </div>
     <div>網頁維護：課程助教群</div>
   </div>
 </footer>
@@ -481,8 +494,8 @@ const VIDEOS = [
     outcome: "完成帳號與環境設定"
   },
   {
-    youtubeId: "",
-    ready: false,
+    youtubeId: "Bly1PE3gmzY",
+    ready: true,
     title: "第一次建立 AI Agent",
     duration: "",
     desc: "建立第一個專案，透過 Instructions、Folder 與 Skill，把 Claude 變成懂你課程的教學助手。",
@@ -508,6 +521,15 @@ const VIDEOS = [
     outcome: "一套可直接授課的教材"
   }
 ];
+
+/* =========================================================
+   瀏覽次數（GoatCounter）：
+   1. 到 https://www.goatcounter.com 免費註冊，網站代碼自己取，例如 agenticai-ncku
+      （後台網址會是 https://agenticai-ncku.goatcounter.com）
+   2. 登入後到 Settings，勾選「Allow adding visitor counts on your website」並儲存
+   3. 把代碼填在下面引號裡；留空的話頁尾就不會顯示瀏覽次數
+   ========================================================= */
+const GOATCOUNTER_CODE = "oscarwyk";
 
 /* ---------- 以下不用改 ---------- */
 const $ = (id) => document.getElementById(id);
@@ -588,6 +610,26 @@ document.addEventListener("click", (e) => {
   if (a && a.getAttribute("href") === location.hash) { e.preventDefault(); fromHash(); }
 });
 if (!fromHash()) select(0);
+
+// ---------- 瀏覽次數 ----------
+// 載入 count.js 記錄這次瀏覽，再讀取全站累計人次顯示在頁尾（數字最多約 4 小時更新一次）
+if (GOATCOUNTER_CODE) {
+  const gcBase = `https://${GOATCOUNTER_CODE}.goatcounter.com`;
+  const gc = document.createElement("script");
+  gc.async = true;
+  gc.src = "https://gc.zgo.at/count.js";
+  gc.setAttribute("data-goatcounter", `${gcBase}/count`);
+  document.body.appendChild(gc);
+
+  fetch(`${gcBase}/counter/TOTAL.json`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then((d) => {
+      if (!d || !d.count) return;
+      $("viewCount").textContent = d.count;
+      $("views").hidden = false;
+    })
+    .catch(() => {}); // 讀不到就維持隱藏，不影響頁面其他功能
+}
 
 $("themeBtn").onclick = () => {
   const root = document.documentElement;
