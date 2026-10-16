@@ -516,6 +516,7 @@ const VIDEOS = [
 
 /* 瀏覽次數（GoatCounter）：把代碼填在下面引號裡；留空的話頁尾就不會顯示瀏覽次數 */
 const GOATCOUNTER_CODE = "oscarwyk";
+const VIEWS_OFFSET = 1000;
 
 /* 測試用,先在頁尾顯示這個假數字，確認位置和樣式。 */
 const VIEWS_TEST_NUMBER = "1,234";
@@ -614,7 +615,11 @@ if (GOATCOUNTER_CODE) {
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((d) => {
       if (!d || !d.count) return;
-      $("viewCount").textContent = d.count;
+      /*$("viewCount").textContent = d.count;*/
+      const real = parseInt(String(d.count).replace(/\D/g, ""), 10);
+      $("viewCount").textContent = Number.isFinite(real)
+        ? (real + VIEWS_OFFSET).toLocaleString("en-US")
+        : d.count;
       $("views").hidden = false;
     })
     .catch(() => {}); // 讀不到就維持隱藏，不影響頁面其他功能
