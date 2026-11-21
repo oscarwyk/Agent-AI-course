@@ -55,14 +55,26 @@
   .nav nav { display: flex; gap: 4px; align-items: center; }
   .nav nav a {
     color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500;
-    padding: 6px 10px; border-radius: 8px;
+    padding: 6px 10px; border-radius: 8px; transition: color .2s, background .2s;
   }
   .nav nav a:hover { color: var(--text); background: var(--surface-2); }
+  /* 捲到哪一段，選單對應的項目就標成紅色（由程式加上 class="active"） */
+  .nav nav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 700; }
   .theme-btn {
     border: 1px solid var(--line); background: var(--surface); color: var(--text);
     width: 34px; height: 34px; border-radius: 8px; cursor: pointer; font-size: 15px;
   }
   @media (max-width: 720px) { .nav nav a.hide-sm { display: none; } }
+
+  /* ---------- 捲動觸發：內容進入畫面時淡入上浮 ---------- */
+  /* 只有程式成功執行時（html 上有 js-reveal）才先隱藏，避免程式出錯時內容看不到 */
+  html.js-reveal .reveal {
+    opacity: 0; transform: translateY(18px);
+    transition: opacity .6s ease, transform .6s ease;
+    transition-delay: var(--delay, 0ms);
+  }
+  html.js-reveal .reveal.in { opacity: 1; transform: none; }
+  html.reveal-setup .reveal { transition: none !important; } /* 剛設定時直接隱藏，不要有「淡出」的過程 */
 
   /* ---------- Hero ---------- */
   .hero { padding: 72px 0 56px; border-bottom: 1px solid var(--line); }
@@ -84,7 +96,7 @@
   .btn:hover { filter: brightness(1.05); }
 
   /* ---------- Sections ---------- */
-  section { padding: 64px 0; }
+  section { padding: 64px 0; scroll-margin-top: 60px; }
   section + section { border-top: 1px solid var(--line); }
   .sec-head { margin-bottom: 28px; }
   .sec-head .num { font-size: 13px; color: var(--accent); font-weight: 700; }
@@ -123,6 +135,7 @@
   .concept .eg b { color: var(--text); }
 
   /* ---------- Video player ---------- */
+  /* 每一區：左邊播放器（影片在上、說明在下），右邊是直排影片清單；手機版改成上下排 */
   .player { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
   @media (max-width: 900px) { .player { grid-template-columns: 1fr; } }
   .stage { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
@@ -141,6 +154,7 @@
   .stage-info > p { margin: 0; color: var(--muted); }
   .detail { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
   @media (max-width: 640px) { .detail { grid-template-columns: 1fr; } }
+  .detail[hidden], .detail > div[hidden] { display: none; }
   .detail h4 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 700; }
   .detail ul { margin: 0; padding-left: 18px; font-size: 15px; }
   .detail li { margin: 2px 0; }
@@ -160,6 +174,36 @@
   .pl-text small { display: block; font-size: 12px; color: var(--accent); font-weight: 700; }
   .pl-text span { display: block; font-size: 15px; font-weight: 700; line-height: 1.4; }
   .pl-text em { display: block; font-size: 12px; color: var(--muted); font-style: normal; margin-top: 2px; }
+
+  /* ---------- 影片分區：橫向滑動切換 ---------- */
+  .vhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .vtabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px; }
+  .vtabs button {
+    border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700;
+    padding: 8px 14px; border-radius: 9px; cursor: pointer; transition: background .2s, color .2s;
+  }
+  .vtabs button small { margin-left: 6px; font-size: 12px; font-weight: 500; }
+  .vtabs button[aria-selected="true"] { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .vnav { display: flex; gap: 8px; }
+  .vnav button {
+    width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+    color: var(--text); font-size: 16px; cursor: pointer; transition: background .15s, opacity .15s;
+  }
+  .vnav button:hover:not(:disabled) { background: var(--surface-2); }
+  .vnav button:disabled { opacity: .35; cursor: default; }
+  @media (max-width: 640px) { .vnav { display: none; } } /* 手機用手指左右滑，或點上方分區按鈕 */
+
+  /* 左右排列的分區，一次顯示一區；往兩側多延伸 16px，卡片陰影才不會被切掉 */
+  .vtrack {
+    position: relative; display: flex; align-items: flex-start; margin: 0 -16px;
+    overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+    overscroll-behavior-x: contain; scrollbar-width: none; transition: height .3s ease;
+  }
+  .vtrack::-webkit-scrollbar { display: none; }
+  .vpanel { flex: 0 0 100%; min-width: 0; padding: 4px 16px 28px; scroll-snap-align: start; scroll-snap-stop: always; }
+  .vdots { display: flex; justify-content: center; gap: 8px; margin-top: -8px; }
+  .vdots button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: width .2s, background .2s; }
+  .vdots button[aria-selected="true"] { width: 24px; background: var(--accent); }
 
   /* ---------- Apply account ---------- */
   .apply {
@@ -202,7 +246,7 @@
 <header class="nav">
   <div class="wrap">
     <a class="brand" href="#top">Agentic <span>AI</span> · NCKU EE</a>
-    <nav>
+    <nav id="mainNav">
       <a href="#about" class="hide-sm">課程簡介</a>
       <a href="#team" class="hide-sm">申請帳號</a>
       <a href="#videos">教學影片</a>
@@ -298,30 +342,20 @@
       <div class="sec-head">
         <div class="num mono">03</div>
         <h2>教學影片</h2>
-        <p>EP1–EP4 共四支影片，建議依序觀看並跟著操作；還沒有帳號的話，請先看 EP0 完成申請。點選影片清單即可切換。</p>
+        <p>EP1–EP4 為核心教學影片，建議依序觀看並跟著操作；還沒有帳號的話，請先看 EP0 完成申請。往右滑（或點下方的分區按鈕）可以看到第二部分 EP5–EP8。</p>
       </div>
 
-      <div class="player">
-        <div class="stage">
-          <div class="screen" id="screen"></div>
-          <div class="stage-info">
-            <div class="ep mono" id="curEp"></div>
-            <h3 id="curTitle"></h3>
-            <p id="curDesc"></p>
-            <div class="detail">
-              <div>
-                <h4>本集內容</h4>
-                <ul id="curPoints"></ul>
-              </div>
-              <div>
-                <h4>摘要</h4>
-                <div class="outcome" id="curOutcome"></div>
-              </div>
-            </div>
-          </div>
+      <!-- 分區按鈕與左右箭頭（內容由程式依照 VIDEO_GROUPS 自動產生） -->
+      <div class="vhead">
+        <div class="vtabs" id="vtabs" role="tablist" aria-label="影片分區"></div>
+        <div class="vnav">
+          <button type="button" id="vPrev" aria-label="上一個分區">←</button>
+          <button type="button" id="vNext" aria-label="下一個分區">→</button>
         </div>
-        <ol class="playlist" id="playlist"></ol>
       </div>
+      <!-- 每個分區是一組「播放器＋影片清單」，左右滑動切換 -->
+      <div class="vtrack" id="vtrack"></div>
+      <div class="vdots" id="vdots" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -451,7 +485,7 @@
   <div class="wrap">
     <div>© 國立成功大學 電機工程學系 · Agentic AI 課程</div>
     <div class="views" id="views" hidden>
-      累計瀏覽 <b class="mono" id="viewCount">—</span> 人次
+      累計瀏覽 <span id="viewCount">—</span> 人次
     </div>
     <div>網頁維護：課程助教群</div>
   </div>
@@ -464,7 +498,8 @@
    https://www.youtube.com/watch?v=dQw4w9WgXcQ  →  "dQw4w9WgXcQ"
    https://youtu.be/dQw4w9WgXcQ                 →  "dQw4w9WgXcQ"
    ready: true 代表影片已做好（還沒填 youtubeId 時會顯示「即將上架」）
-   陣列第 0 個是 EP0、第 1 個是 EP1……，頁內連結 #ep0 ~ #ep4 會切到對應集數
+   陣列第 0 個是 EP0、第 1 個是 EP1……，頁內連結 #ep0 ~ #ep8 會切到對應集數
+   要再加新的一集，複製一整段 { ... } 貼在最後面即可，影片清單會自動變長
    ========================================================= */
 const VIDEOS = [
   {
@@ -511,7 +546,54 @@ const VIDEOS = [
     desc: "把教學大綱細化成每週內容，搭配協作功能與進階技巧，走完一個從零到可授課的完整案例。",
     points: ["把教學大綱細化成每週教案", "把滿意的格式存成 Skill", "進階功能：資料研究、互動式教材", "協作：分享給助教與其他老師", "完整案例：從零到可授課"],
     outcome: "一套可直接授課的教材"
+  },
+  /* ---------- EP5 ~ EP8：預定，主題確定後把 title / desc / points / outcome 填上 ---------- */
+  {
+    youtubeId: "fcRh0i2SfT8",
+    ready: true,
+    title: "一句話備好整堂課：打造「課程總指揮」Skill",
+    duration: "",
+    desc: "建立「課程總指揮」Skill（edu-professor），只要說一句「幫我準備一堂課」，它就會依序調度投影片、講稿與出題三個 Skill，前一份產出直接成為下一份的輸入。",
+    points: ["請 Claude 讀懂現有 Skill，設計總管理 Skill", "實際示範：一句話產出 18 張「監督式學習的種類」投影片", "拆解 SKILL.md：name、description 與觸發時機", "任務分類 A／B／C：單一任務、雙 Skill 組合、完整備課", "用 AskUserQuestion 一次問清楚課程資訊，再依序傳給下一個 Skill"],
+    outcome: "一個能一句話備好整堂課的「課程總指揮」Skill"
+  },
+  {
+    youtubeId: "",
+    ready: false,
+    title: "主題規劃中",
+    duration: "",
+    desc: "這一集的內容正在規劃中，敬請期待。",
+    points: [],
+    outcome: ""
+  },
+  {
+    youtubeId: "",
+    ready: false,
+    title: "主題規劃中",
+    duration: "",
+    desc: "這一集的內容正在規劃中，敬請期待。",
+    points: [],
+    outcome: ""
+  },
+  {
+    youtubeId: "",
+    ready: false,
+    title: "主題規劃中",
+    duration: "",
+    desc: "這一集的內容正在規劃中，敬請期待。",
+    points: [],
+    outcome: ""
   }
+];
+
+/* =========================================================
+   影片分區：每一區是一組「播放器＋影片清單」，在網頁上左右滑動切換
+   start / end = 這一區包含第幾集到第幾集（對應上面 VIDEOS 的順序）
+   title 是分區按鈕上的名稱，sub 是旁邊的小字；要加第三區就再加一行
+   ========================================================= */
+const VIDEO_GROUPS = [
+  { title: "第一部分", sub: "EP0–EP4", start: 0, end: 4 },
+  { title: "第二部分", sub: "EP5–EP8 預定", start: 5, end: 8 },
 ];
 
 /* 瀏覽次數（GoatCounter）：把代碼填在下面引號裡；留空的話頁尾就不會顯示瀏覽次數 */
@@ -528,12 +610,17 @@ const pad = (n) => String(n).padStart(2, "0");
 const thumbUrl = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const PLAY_SVG = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 const statusText = (v) => v.youtubeId ? "可觀看" : (v.ready ? "即將上架" : "製作中");
-let current = 0;
+// ---------- 影片分區（左右滑動切換）----------
+const track = $("vtrack");
+const groupOf = (i) => VIDEO_GROUPS.findIndex((g) => i >= g.start && i <= g.end);
+const groupCurrent = VIDEO_GROUPS.map((g) => g.start); // 每一區目前選到哪一集
+const panelOf = (gi) => track.children[gi];
+let activeGroup = 0;
 
-function renderPlaylist() {
-  $("playlist").innerHTML = VIDEOS.map((v, i) => `
+function itemHtml(v, i) {
+  return `
     <li>
-      <button data-i="${i}" aria-current="${i === current}">
+      <button type="button" data-i="${i}" aria-current="false">
         <span class="thumb ${v.youtubeId ? "" : "empty"}" ${v.youtubeId ? `style="background-image:url('${thumbUrl(v.youtubeId)}')"` : ""}>
           ${v.duration ? `<span class="badge mono">${esc(v.duration)}</span>` : ""}
         </span>
@@ -543,31 +630,75 @@ function renderPlaylist() {
           <em>${statusText(v)}</em>
         </span>
       </button>
-    </li>`).join("");
+    </li>`;
 }
 
-function select(i, autoplay = false) {
-  current = i;
-  const v = VIDEOS[i];
-  $("curEp").textContent = `EP ${pad(i)} / ${pad(VIDEOS.length - 1)}`;
-  $("curTitle").textContent = v.title;
-  $("curDesc").textContent = v.desc;
-  $("curPoints").innerHTML = (v.points || []).map(p => `<li>${esc(p)}</li>`).join("");
-  $("curOutcome").textContent = v.outcome || "";
+// 依照 VIDEO_GROUPS 產生每一區的「播放器＋影片清單」、上方的分區按鈕和下方的小圓點
+function buildGroups() {
+  track.innerHTML = VIDEO_GROUPS.map((g, gi) => {
+    const items = VIDEOS.slice(g.start, g.end + 1).map((v, k) => itemHtml(v, g.start + k)).join("");
+    return `
+    <div class="vpanel" id="vpanel${gi}" role="tabpanel" aria-label="${esc(g.title)}">
+      <div class="player">
+        <div class="stage">
+          <div class="screen"></div>
+          <div class="stage-info">
+            <div class="ep mono"></div>
+            <h3 class="cur-title"></h3>
+            <p class="cur-desc"></p>
+            <div class="detail">
+              <div><h4>本集內容</h4><ul class="cur-points"></ul></div>
+              <div><h4>摘要</h4><div class="outcome cur-outcome"></div></div>
+            </div>
+          </div>
+        </div>
+        <ol class="playlist" aria-label="${esc(g.title)}影片清單">${items}</ol>
+      </div>
+    </div>`;
+  }).join("");
+  $("vtabs").innerHTML = VIDEO_GROUPS.map((g, gi) =>
+    `<button type="button" role="tab" data-g="${gi}" aria-controls="vpanel${gi}">${esc(g.title)}<small>${esc(g.sub || "")}</small></button>`
+  ).join("");
+  $("vdots").innerHTML = VIDEO_GROUPS.map((g, gi) =>
+    `<button type="button" tabindex="-1" data-g="${gi}" aria-label="${esc(g.title)}"></button>`
+  ).join("");
+}
 
-  const screen = $("screen");
+// 切換到第 i 集（會自動找到它屬於哪一區）
+function select(i, autoplay = false) {
+  const gi = groupOf(i);
+  if (gi < 0) return;
+  groupCurrent[gi] = i;
+  const p = panelOf(gi), q = (s) => p.querySelector(s), v = VIDEOS[i];
+  q(".ep").textContent = `EP ${pad(i)} / ${pad(VIDEOS.length - 1)}`;
+  q(".cur-title").textContent = v.title;
+  q(".cur-desc").textContent = v.desc;
+  const points = v.points || [];
+  q(".cur-points").innerHTML = points.map((t) => `<li>${esc(t)}</li>`).join("");
+  q(".cur-outcome").textContent = v.outcome || "";
+  // 還沒有內容的集數（例如規劃中的 EP5~8）就不顯示「本集內容／摘要」
+  q(".cur-points").parentElement.hidden = !points.length;
+  q(".cur-outcome").parentElement.hidden = !v.outcome;
+  q(".detail").hidden = !points.length && !v.outcome;
+
+  const screen = q(".screen");
   if (!v.youtubeId) {
     screen.innerHTML = v.ready
       ? `<div class="soon"><div><strong>即將上架</strong>影片已完成，上傳後即可觀看</div></div>`
       : `<div class="soon"><div><strong>製作中</strong>敬請期待</div></div>`;
   } else if (autoplay) {
     screen.innerHTML = iframeHtml(v);
+    stopOtherGroups(gi);
   } else {
     screen.innerHTML = posterHtml(v);
     screen.querySelector(".poster").onclick = () => select(i, true);
   }
-  renderPlaylist();
+  p.querySelectorAll(".playlist button").forEach((b) => b.setAttribute("aria-current", +b.dataset.i === i));
 }
+
+// 同一時間只播一支：其他分區正在播放的影片切回封面
+function stopGroup(gi) { if (panelOf(gi).querySelector(".screen iframe")) select(groupCurrent[gi]); }
+function stopOtherGroups(gi) { VIDEO_GROUPS.forEach((_, k) => k !== gi && stopGroup(k)); }
 
 function iframeHtml(v) {
   return `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtubeId)}?autoplay=1&rel=0"
@@ -578,28 +709,133 @@ function posterHtml(v) {
   return `<button class="poster" aria-label="播放 ${esc(v.title)}" style="background-image:url('${thumbUrl(v.youtubeId)}')"><span class="play">${PLAY_SVG}</span></button>`;
 }
 
-$("playlist").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-i]");
+// 外框高度跟著目前這一區走，兩區內容長短不同時下面不會留一大片空白
+function fitHeight() { track.style.height = `${panelOf(activeGroup).offsetHeight}px`; }
+
+function setActive(gi) {
+  if (gi !== activeGroup) stopGroup(activeGroup); // 離開的那一區如果正在播放就停下來
+  activeGroup = gi;
+  $("vtabs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", +b.dataset.g === gi));
+  $("vdots").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", +b.dataset.g === gi));
+  $("vPrev").disabled = gi === 0;
+  $("vNext").disabled = gi === VIDEO_GROUPS.length - 1;
+  [...track.children].forEach((p, k) => (p.inert = k !== gi)); // 看不到的那一區不會被 Tab 鍵選到
+  fitHeight();
+}
+
+function goGroup(gi, smooth = true) {
+  gi = Math.max(0, Math.min(gi, VIDEO_GROUPS.length - 1));
+  track.scrollTo({ left: panelOf(gi).offsetLeft, behavior: smooth ? "smooth" : "instant" });
+  setActive(gi);
+}
+
+// 用觸控板、手指滑動時：停下來之後判斷停在哪一區
+let scrollTimer;
+track.addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    const gi = Math.round(track.scrollLeft / track.clientWidth);
+    if (gi !== activeGroup) setActive(gi);
+  }, 80);
+}, { passive: true });
+
+const onGroupBtn = (e) => { const b = e.target.closest("[data-g]"); if (b) goGroup(+b.dataset.g); };
+$("vtabs").addEventListener("click", onGroupBtn);
+$("vdots").addEventListener("click", onGroupBtn);
+$("vtabs").addEventListener("keydown", (e) => { // 分區按鈕也可以用鍵盤左右鍵切換
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const gi = activeGroup + (e.key === "ArrowRight" ? 1 : -1);
+  if (gi < 0 || gi >= VIDEO_GROUPS.length) return;
+  goGroup(gi);
+  $("vtabs").children[gi].focus();
+});
+$("vPrev").onclick = () => goGroup(activeGroup - 1);
+$("vNext").onclick = () => goGroup(activeGroup + 1);
+
+track.addEventListener("click", (e) => {
+  const b = e.target.closest(".playlist button[data-i]");
   if (!b) return;
-  select(+b.dataset.i, !!VIDEOS[+b.dataset.i].youtubeId);
-  if (window.innerWidth < 900) $("screen").scrollIntoView({ behavior: "smooth", block: "center" });
+  const i = +b.dataset.i;
+  select(i, !!VIDEOS[i].youtubeId);
+  // 手機版清單在影片下方：點了之後捲回影片
+  if (window.innerWidth < 900) panelOf(groupOf(i)).querySelector(".screen").scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
-// 網址或頁內連結 #ep0 ~ #ep4 會直接切到該集並捲到影片區
-function fromHash() {
-  const m = location.hash.match(/^#ep(\d)$/);
+// 網址或頁內連結 #ep0 ~ #ep8 會切到該集所在的分區，並捲到影片區
+function fromHash(smooth = true) {
+  const m = location.hash.match(/^#ep(\d+)$/);
   if (!m) return false;
-  select(Math.min(+m[1], VIDEOS.length - 1));
-  $("videos").scrollIntoView({ behavior: "smooth" });
+  const i = Math.min(+m[1], VIDEOS.length - 1);
+  select(i);
+  goGroup(groupOf(i), smooth);
+  $("videos").scrollIntoView({ behavior: smooth ? "smooth" : "instant" });
   return true;
 }
-window.addEventListener("hashchange", fromHash);
+window.addEventListener("hashchange", () => fromHash());
 // 網址已經是同一個 #epN 時，再點一次連結也要能切換
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href^="#ep"]');
   if (a && a.getAttribute("href") === location.hash) { e.preventDefault(); fromHash(); }
 });
-if (!fromHash()) select(0);
+
+buildGroups();
+VIDEO_GROUPS.forEach((g) => select(g.start));
+setActive(0);
+fromHash(false);
+if ("ResizeObserver" in window) { // 內容高度改變（字型載入、切換集數）時重新對齊外框高度
+  const ro = new ResizeObserver(fitHeight);
+  [...track.children].forEach((p) => ro.observe(p));
+}
+window.addEventListener("resize", () => goGroup(activeGroup, false));
+
+// ---------- 捲動觸發 1：內容捲進畫面時淡入上浮 ----------
+// 同一排的卡片會依序出現（每張晚 90ms）；系統設定「減少動態效果」的使用者不套用
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if ("IntersectionObserver" in window && !reduceMotion) {
+  const targets = document.querySelectorAll(
+    ".hero .wrap > *, .sec-head, .grid-4 > .card, .grid-3 > .card, .apply, .vhead, .vtrack, .vdots, .sched > .phase, table.info, .note"
+  );
+  const root = document.documentElement;
+  root.classList.add("js-reveal", "reveal-setup");
+  targets.forEach((el) => {
+    const order = [...el.parentElement.children].indexOf(el);
+    el.style.setProperty("--delay", `${Math.min(order, 5) * 90}ms`);
+    el.classList.add("reveal");
+  });
+  void root.offsetHeight; // 讓瀏覽器先套用「隱藏」狀態
+  requestAnimationFrame(() => root.classList.remove("reveal-setup"));
+
+  const revealer = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const el = en.target;
+      el.classList.add("in");
+      revealer.unobserve(el);
+      // 動畫跑完就拿掉，卡片原本的滑鼠移入效果才會正常
+      const delay = parseInt(el.style.getPropertyValue("--delay"), 10) || 0;
+      setTimeout(() => { el.classList.remove("reveal", "in"); el.style.removeProperty("--delay"); }, 700 + delay);
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.1 });
+  targets.forEach((el) => revealer.observe(el));
+}
+
+// ---------- 捲動觸發 2：導覽列標示目前看到的段落 ----------
+// 以畫面中間偏上的一條線為準，哪個段落蓋過這條線，就把導覽列對應的連結標成紅色
+if ("IntersectionObserver" in window) {
+  const navLinks = [...document.querySelectorAll("#mainNav a[href^='#']")];
+  const navSections = navLinks.map((a) => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  const onLine = new Set();
+  const spy = new IntersectionObserver((entries) => {
+    entries.forEach((en) => (en.isIntersecting ? onLine.add(en.target) : onLine.delete(en.target)));
+    const cur = navSections.find((s) => onLine.has(s)); // 在最上方大標題區時，沒有任何連結會被標示
+    navLinks.forEach((a) => {
+      const on = !!cur && a.getAttribute("href") === `#${cur.id}`;
+      a.classList.toggle("active", on);
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+  }, { rootMargin: "-40% 0px -55% 0px" });
+  navSections.forEach((s) => spy.observe(s));
+}
 
 // ---------- 瀏覽次數 ----------
 // 載入 count.js 記錄這次瀏覽，再讀取全站累計人次顯示在頁尾（數字最多約 4 小時更新一次）
